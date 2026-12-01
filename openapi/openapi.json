@@ -23,6 +23,11 @@
           "400": {
             "description": "`q` is missing or blank.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "Too many requests from this client (30 per minute). `Retry-After` gives the seconds to wait.",
+            "headers": { "Retry-After": { "schema": { "type": "integer" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           }
         }
       }

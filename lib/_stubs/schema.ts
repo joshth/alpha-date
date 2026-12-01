@@ -113,14 +113,16 @@ export const safetyExamples = pgTable("safety_examples", {
   source: text("source").notNull().default("synthetic-context-v1"),
 })
 
+// Named lab_safety_events (not safety_events) so it cannot clash with the original project's
+// table of that name; see drizzle/0006_lab_safety_events.sql.
 export const safetyEvents = pgTable(
-  "safety_events",
+  "lab_safety_events",
   {
     outcome: text("outcome", { enum: ["safe", "refuse", "safeguarding", "gentle_support"] }).notNull(),
     categories: jsonb("categories").$type<SafetyEvent["categories"]>().notNull(),
     recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
   },
-  (t) => [index("safety_events_recorded_at_idx").on(t.recordedAt)],
+  (t) => [index("lab_safety_events_recorded_at_idx").on(t.recordedAt)],
 )
 
 export const safetyIncidents = pgTable(

@@ -55,8 +55,10 @@ for (const history of ["fresh", "starter", "main", "safety"] as const) {
       await backfillTermKeys(db as unknown as Db)
       assert.deepEqual(await db.select().from(schema.terms), first)
       assert.deepEqual(await db.select().from(schema.safetyEvents), events)
-      const columns = await client.query<{ column_name: string }>(`select column_name from information_schema.columns where table_name = 'safety_events' order by ordinal_position`)
+      const columns = await client.query<{ column_name: string }>(`select column_name from information_schema.columns where table_name = 'lab_safety_events' order by ordinal_position`)
       assert.deepEqual(columns.rows.map(row => row.column_name), ["outcome", "categories", "recorded_at"])
+      const legacy = await client.query(`select 1 from information_schema.tables where table_name = 'safety_events'`)
+      assert.equal(legacy.rows.length, 0)
     } finally {
       await client.close()
       assert.equal(path.dirname(folder), path.resolve(tmpdir()))

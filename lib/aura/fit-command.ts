@@ -12,10 +12,11 @@ export type SyntheticCountsByTerm = Record<string, { weeks: string[]; counts: nu
 export function fitCommand(term: string, opts: { now?: string; counts?: { weeks: string[]; counts: number[] } } = {},
   env: NodeJS.Dict<string> = process.env, repoRoot = process.cwd(), platform: NodeJS.Platform = process.platform): FitCommand {
   if (!term.trim()) throw new Error("fitCommand needs a term")
+  // The term goes after "--" so argparse can never read it as an option (e.g. "--batch").
   const base = plotCommand([term], env, repoRoot, platform)
   return {
     ...base,
-    args: ["-m", "sirs.fit_term", term, "--json", ...(opts.now ? ["--now", opts.now] : []), ...(opts.counts ? ["--counts"] : [])],
+    args: ["-m", "sirs.fit_term", "--json", ...(opts.now ? ["--now", opts.now] : []), ...(opts.counts ? ["--counts"] : []), "--", term],
     ...(opts.counts ? { input: JSON.stringify(opts.counts) } : {}),
   }
 }
