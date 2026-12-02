@@ -179,9 +179,10 @@ test("upgrading the prior migration history preserves existing data and can run 
     writeFileSync(path.join(folder, "meta/_journal.json"), JSON.stringify({ ...journal, entries }))
     await migrate(db, { migrationsFolder: folder })
     await db.insert(schema.terms).values({ term: "Legacy Fixture", termLower: "legacy fixture", termKey: "legacyfixture", definition: "Synthetic existing definition." })
-    await db.insert(schema.safetyEvents).values({ outcome: "safe", categories: [], recordedAt: now })
+    // Before 0006 the event log is still the legacy "safety_events" table.
+    await client.query(`insert into safety_events values ($1, $2, $3)`, ["safe", "[]", new Date(now).toISOString()])
     const beforeTerms = await db.select().from(schema.terms)
-    const beforeEvents = await db.select().from(schema.safetyEvents)
+    const beforeEvents = [{ outcome: "safe", categories: [], recordedAt: new Date(now) }]
     await migrate(db, { migrationsFolder: "drizzle" })
     const record = incident()
     await createSafetyIncidentStore(async () => db as unknown as Db)(record)

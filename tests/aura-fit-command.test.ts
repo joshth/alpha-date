@@ -19,14 +19,14 @@ test("fitCommand resolves python, cwd and env like plotCommand", () => {
   assert.equal(fit.cmd, plot.cmd)
   assert.equal(fit.cwd, plot.cwd)
   assert.equal(fit.env.PYTHONPATH, plot.env.PYTHONPATH)
-  assert.deepEqual(fit.args, ["-m", "sirs.fit_term", "bussin", "--json"])
+  assert.deepEqual(fit.args, ["-m", "sirs.fit_term", "--json", "--", "bussin"])
   assert.equal(fit.input, undefined)
 })
 
 test("fitCommand adds --now, and --counts with the JSON on stdin", () => {
   const counts = { weeks: ["2026-11-13"], counts: [3] }
   const fit = fitCommand("bussin", { now: "2026-11-13", counts }, env, "/code")
-  assert.deepEqual(fit.args, ["-m", "sirs.fit_term", "bussin", "--json", "--now", "2026-11-13", "--counts"])
+  assert.deepEqual(fit.args, ["-m", "sirs.fit_term", "--json", "--now", "2026-11-13", "--counts", "--", "bussin"])
   assert.equal(fit.input, JSON.stringify(counts))
 })
 
@@ -88,4 +88,12 @@ test("live: a vendored term fits", { skip: !ready && "SIRS venv or sirs.fit_term
 test("live: an unknown term is no_data", { skip: !ready && "SIRS venv or sirs.fit_term not found" }, async () => {
   const { stdout } = await runFit(fitCommand("zzznotaterm"))
   assert.equal(parseFit(stdout).kind, "no_data")
+})
+
+test("fitCommand keeps a term that looks like an option positional", () => {
+  for (const term of ["--batch", "-h", "--counts"]) {
+    const { args } = fitCommand(term, { now: "2026-11-13" }, env, "/code")
+    assert.deepEqual(args.slice(-2), ["--", term])
+    assert.equal(args.indexOf(term), args.length - 1)
+  }
 })

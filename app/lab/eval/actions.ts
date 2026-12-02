@@ -5,6 +5,7 @@ import path from "node:path"
 import { discoverTerm } from "@/lib/discovery/discover"
 import { EVAL_CATEGORIES, RATING_ORDER, loadGoldenSet, validateGoldenSet } from "@/lib/eval/golden"
 import { checkInputSafety } from "@/lib/safety/gate"
+import { getSessionUser, isReviewer } from "@/lib/_stubs/auth"
 import { generateDiscoveryObject, isMockLlm } from "@/lib/_stubs/llm"
 import { mockDiscovery } from "@/lib/_stubs/fixtures/mock-discovery"
 
@@ -40,6 +41,9 @@ const generate = (i: { prompt: string; searchTerm: string }) =>
   isMockLlm() ? Promise.resolve(mockDiscovery(i.searchTerm)) : generateDiscoveryObject(i)
 
 export async function runEval(): Promise<EvalReport> {
+  // One model call per golden case: reviewer-only, like reviewTerm.
+  const user = await getSessionUser()
+  if (!user || !isReviewer(user)) throw new Error("Reviewer access required.")
   const cases = loadGoldenSet().cases.filter((c) => c.kind === "discovery")
   const rows = await Promise.all(cases.map(async (c): Promise<EvalRow> => {
     if (c.kind !== "discovery") throw new Error("unreachable")

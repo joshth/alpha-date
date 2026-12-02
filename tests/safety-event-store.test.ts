@@ -26,7 +26,7 @@ test("migrations create an empty event table containing only the three approved 
   const db = await getDb()
   assert.deepEqual(await db.select().from(safetyEvents), [])
   const result = await db.execute(sql`select column_name from information_schema.columns
-    where table_schema = 'public' and table_name = 'safety_events' order by ordinal_position`) as { rows: { column_name: string }[] }
+    where table_schema = 'public' and table_name = 'lab_safety_events' order by ordinal_position`) as { rows: { column_name: string }[] }
   assert.deepEqual(result.rows.map(row => row.column_name), ["outcome", "categories", "recorded_at"])
 })
 

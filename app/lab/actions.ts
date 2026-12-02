@@ -66,9 +66,14 @@ export async function reviewTerm(id: string, decision: "published" | "rejected")
   }
 }
 
-export async function getSafetyActivity(from: string, to: string): Promise<SafetyActivity> {
+// Lab tools read reviewer data or start paid/slow work, so they are reviewer-only like reviewTerm.
+async function requireReviewer(): Promise<void> {
   const user = await getSessionUser()
   if (!user || !isReviewer(user)) throw new Error("Reviewer access required.")
+}
+
+export async function getSafetyActivity(from: string, to: string): Promise<SafetyActivity> {
+  await requireReviewer()
   return readSafetyActivity({ from, to })
 }
 
@@ -79,6 +84,8 @@ const runAuraFit = createAuraFit({ runFit, getTermEvents, listPublishedTermNames
 export type AuraFitOutcome = AuraFitResult | { kind: "blocked"; message: string } | { kind: "invalid"; message: string }
 
 export async function fitAuraTerm(raw: string): Promise<AuraFitOutcome> {
+  const user = await getSessionUser()
+  if (!user || !isReviewer(user)) return { kind: "blocked", message: "Reviewer access required." }
   const term = sanitizeUserText(raw, 100)
   if (!term || term.length < 2) return { kind: "invalid", message: "Enter a term between 2 and 100 characters." }
   const verdict = await checkRequestSafety(prepareSafetyInput(raw), "search", raw)
@@ -120,22 +127,26 @@ const getCachedAuraDashboardRows = createAuraDashboardLoader(listTermsWithSearch
 })
 
 export async function getAuraDashboardRows() {
+  await requireReviewer()
   return getCachedAuraDashboardRows()
 }
 
 export async function getDedupSavings(minutesPerReview = 2): Promise<DedupSavings> {
+  await requireReviewer()
   const ok = Number.isFinite(minutesPerReview) && minutesPerReview >= 0 && minutesPerReview <= 10000
   return readDedupSavings(ok ? minutesPerReview : 2)
 }
 
 /** Reviewer hints only: separate from the lexical graph, so merge counts are never affected. */
 export async function getSemanticEdges(): Promise<SemanticEdge[]> {
+  await requireReviewer()
   const graph = similarityGraph(await readDedupRows(), await listPublishedTermNames(), 0.3)
   const embed = createEmbedder({ mock: isMockLlm(), embed: (words) => embedMany({ model: openai.embedding("text-embedding-3-small"), values: words }).then((r) => r.embeddings) })
   return semanticEdges(graph, await embed(graph.nodes.map((n) => n.label)))
 }
 
 export async function getDedupGraph(): Promise<DedupGraphData> {
+  await requireReviewer()
   let golden: DedupGraphData["golden"] = []
   try {
     golden = loadGoldenSet().cases.flatMap((c) => (c.kind === "dedup" ? [{ input: c.input, candidate: c.dedup.candidate, sameTerm: c.dedup.sameTerm }] : []))
