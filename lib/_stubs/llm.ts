@@ -3,6 +3,7 @@ import { redactPersonalInformation } from "@/lib/safety/privacy"
 import { isPromptInjection } from "@/lib/safety/injection"
 import { discoverySchema, type DiscoveryOutput } from "@/lib/discovery/prompt"
 import { mockDiscovery } from "./fixtures/mock-discovery"
+import { z } from "zod"
 
 // STUDENT-FACING AI STUB — not the production model chain.
 //
@@ -87,7 +88,7 @@ export async function generateDiscoveryObject(
     return mockDiscovery(input.searchTerm)
   }
 
-  const { generateObject, zodSchema } = await import("ai")
+  const { generateObject, jsonSchema } = await import("ai")
   const { createOpenAI } = await import("@ai-sdk/openai")
   const provider = createOpenAI({
     ...(config.baseURL ? { baseURL: config.baseURL } : {}),
@@ -105,6 +106,14 @@ export async function generateDiscoveryObject(
   // Responses with strictSchemas: false sends the same schema, not strict;
   // store: false keeps OpenAI from saving the answers. gpt-4o/4o-mini unchanged.
   const responsesApi = !config.baseURL && /^gpt-[6-9]/.test(config.model)
+  // ai 4 builds JSON Schema from zod 3 only, so hand it the zod 4 schema as JSON Schema
+  // plus a validator that runs the same zod 4 parse.
+  const discoveryJsonSchema = jsonSchema<DiscoveryOutput>(z.toJSONSchema(discoverySchema) as Parameters<typeof jsonSchema>[0], {
+    validate: (value) => {
+      const parsed = discoverySchema.safeParse(value)
+      return parsed.success ? { success: true, value: parsed.data } : { success: false, error: parsed.error }
+    },
+  })
   const { object, usage } = await generateObject({
     model: config.baseURL
       ? provider.chat(config.model, { structuredOutputs: true })
@@ -119,11 +128,11 @@ export async function generateDiscoveryObject(
           mode: "json" as const,
           system:
             `${DISCOVERY_SAFETY_SYSTEM}\n` +
-            `JSON schema:\n${JSON.stringify(zodSchema(discoverySchema).jsonSchema)}\n` +
+            `JSON schema:\n${JSON.stringify(discoveryJsonSchema.jsonSchema)}\n` +
             "You MUST answer with a JSON object that matches the JSON schema above.",
         }
       : { system: DISCOVERY_SAFETY_SYSTEM }),
-    schema: discoverySchema,
+    schema: discoveryJsonSchema,
     prompt: input.prompt,
     temperature: config.temperature ?? DEFAULT_DISCOVERY_TEMPERATURE,
     // The cap is for local models, which sometimes ramble for 1,850+ tokens.
