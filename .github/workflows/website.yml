@@ -1,0 +1,42 @@
+name: Docs website
+
+# Builds the Docusaurus site the way website/Dockerfile does, so a dependency
+# bump that leaves website/pnpm-lock.yaml stale, or breaks a docs link, fails
+# here instead of in the image build.
+
+on:
+  pull_request:
+    paths:
+      - "website/**"
+      - "docs/**"
+      - "openapi/**"
+      - ".github/workflows/website.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          # Same pnpm as website/Dockerfile.
+          version: 9.15.9
+          package_json_file: website/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile --ignore-workspace
+
+      - run: pnpm build
