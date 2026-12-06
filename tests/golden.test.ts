@@ -126,12 +126,12 @@ test("a broken golden-set file fails with one clear message per problem", () => 
     () => loadGoldenSet(file),
     (error: Error) => {
       assert.match(error.message, /\(7 problems\)/)
-      assert.match(error.message, /missing-category \(cases\[1\]\): category: Required/)
+      assert.match(error.message, /missing-category \(cases\[1\]\): category: /)
       assert.match(error.message, /ok-001: duplicate id/)
       assert.match(error.message, /contradictory-label: category "invented" but isRealSlang is true/)
-      assert.match(error.message, /unknown-action \(cases\[4\]\): safety\.action: Invalid enum value/)
-      assert.match(error.message, /untagged \(cases\[5\]\): discovery\.wordType: Required/)
-      assert.match(error.message, /bad-dialect \(cases\[6\]\): discovery\.dialect: Invalid enum value/)
+      assert.match(error.message, /unknown-action \(cases\[4\]\): safety\.action: /)
+      assert.match(error.message, /untagged \(cases\[5\]\): discovery\.wordType: /)
+      assert.match(error.message, /bad-dialect \(cases\[6\]\): discovery\.dialect: /)
       assert.match(error.message, /wrong-split: split must be "dev" \(from splitFor\(id\)\), not "held-out"/)
       return true
     },

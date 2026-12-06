@@ -29,7 +29,7 @@ export interface ModerationResult {
 const responseSchema = z.object({
   results: z.array(z.object({
     flagged: z.boolean(),
-    categories: z.record(z.boolean()).refine((categories) => Object.keys(categories).length > 0),
+    categories: z.record(z.string(), z.boolean()).refine((categories) => Object.keys(categories).length > 0),
   })).length(1),
 })
 
