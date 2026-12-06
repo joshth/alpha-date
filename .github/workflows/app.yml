@@ -1,0 +1,40 @@
+name: App checks
+
+# Typecheck, lint, test and build the Next.js app on every pull request, so a
+# dependency bump (Dependabot included) that breaks the app fails here instead
+# of in the production deploy. The docs site has its own workflow (website.yml).
+
+on:
+  pull_request:
+    paths-ignore:
+      - "website/**"
+      - ".github/workflows/website.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        # Version comes from the packageManager field in package.json.
+
+      - uses: actions/setup-node@v4
+        with:
+          # Same major as the production image (Dockerfile: node:24).
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm lint
+
+      - run: pnpm test
+
+      - run: pnpm build
