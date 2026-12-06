@@ -106,8 +106,8 @@ export async function generateDiscoveryObject(
   // Responses with strictSchemas: false sends the same schema, not strict;
   // store: false keeps OpenAI from saving the answers. gpt-4o/4o-mini unchanged.
   const responsesApi = !config.baseURL && /^gpt-[6-9]/.test(config.model)
-  // ai 4 builds JSON Schema from zod 3 only, so hand it the zod 4 schema as JSON Schema
-  // plus a validator that runs the same zod 4 parse.
+  // The zod 4 schema goes in as plain JSON Schema plus a validator that runs the
+  // same zod 4 parse, so the system prompt below can embed the exact schema.
   const discoveryJsonSchema = jsonSchema<DiscoveryOutput>(z.toJSONSchema(discoverySchema) as Parameters<typeof jsonSchema>[0], {
     validate: (value) => {
       const parsed = discoverySchema.safeParse(value)
@@ -116,16 +116,15 @@ export async function generateDiscoveryObject(
   })
   const { object, usage } = await generateObject({
     model: config.baseURL
-      ? provider.chat(config.model, { structuredOutputs: true })
+      ? provider.chat(config.model)
       : responsesApi
         ? provider.responses(config.model)
         : provider.chat(config.model),
-    ...(responsesApi ? { providerOptions: { openai: { strictSchemas: false, store: false } } } : {}),
+    ...(responsesApi ? { providerOptions: { openai: { strictJsonSchema: false, store: false } } } : {}),
     // Every model gets the safety instruction (W18EDATE-146); local servers
     // also get the schema in the system prompt (see above).
     ...(config.baseURL
       ? {
-          mode: "json" as const,
           system:
             `${DISCOVERY_SAFETY_SYSTEM}\n` +
             `JSON schema:\n${JSON.stringify(discoveryJsonSchema.jsonSchema)}\n` +
@@ -138,9 +137,9 @@ export async function generateDiscoveryObject(
     // The cap is for local models, which sometimes ramble for 1,850+ tokens.
     // Hosted OpenAI models don't need it, and newer ones reject `max_tokens`
     // outright (gpt-6-astra failed every call with it, 14 Nov 2026).
-    ...(config.baseURL ? { maxTokens: MAX_DISCOVERY_OUTPUT_TOKENS } : {}),
+    ...(config.baseURL ? { maxOutputTokens: MAX_DISCOVERY_OUTPUT_TOKENS } : {}),
     ...(config.seed !== null ? { seed: config.seed } : {}),
   })
-  onUsage?.({ promptTokens: usage.promptTokens, completionTokens: usage.completionTokens })
+  onUsage?.({ promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 })
   return object
 }
