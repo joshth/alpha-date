@@ -27,8 +27,8 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
       katex:
-        specifier: 0.16.47
-        version: 0.16.47
+        specifier: 0.18.10
+        version: 0.18.10
       prism-react-renderer:
         specifier: 2.4.1
         version: 2.4.1(react@19.3.1)
