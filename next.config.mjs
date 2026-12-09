@@ -4,7 +4,17 @@ import { turbopackRoot } from "./lib/turbopack-root.mjs"
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // A symlinked node_modules (e.g. a second checkout sharing one install) must sit inside Turbopack's root.
-  turbopack: { root: turbopackRoot(process.cwd(), realpathSync("node_modules")) },
+  // unzipper 0.12 (via exceljs, used by the client-side XLSX export) lazily
+  // requires the optional '@aws-sdk/client-s3' for its S3 open helper, which
+  // the app never calls. Resolve it to an empty module so bundling succeeds.
+  turbopack: {
+    root: turbopackRoot(process.cwd(), realpathSync("node_modules")),
+    resolveAlias: { "@aws-sdk/client-s3": "./lib/empty-module.cjs" },
+  },
+  webpack(config) {
+    config.resolve.alias = { ...config.resolve.alias, "@aws-sdk/client-s3": false }
+    return config
+  },
   // PGlite ships WASM + data files that must be loaded from node_modules at
   // runtime rather than bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
